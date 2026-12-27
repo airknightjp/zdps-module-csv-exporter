@@ -5,10 +5,21 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
-const app = fs.readFileSync(path.join(root, 'assets/app.js'), 'utf8');
-const inlineScripts = [...fs.readFileSync(path.join(root, 'index.html'), 'utf8')
-  .matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
-  .map(match => match[1]).filter(script => script.trim());
+const siteUrl = process.env.EXPORTER_SITE_URL;
+const scriptsReady = (async () => {
+  async function read(filename) {
+    if (!siteUrl) return fs.readFileSync(path.join(root, filename.split(/[?#]/)[0]), 'utf8');
+    const response = await fetch(new URL(filename, siteUrl), { cache: 'no-store' });
+    assert.ok(response.ok, `Failed to load ${response.url}: ${response.status}`);
+    return response.text();
+  }
+  const html = await read('index.html');
+  return Promise.all([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .map(match => {
+      const src = match[1].match(/\bsrc=["']([^"']+)["']/i);
+      return src ? read(src[1]) : match[2];
+    }));
+})();
 
 // Run the distributed scripts through folder selection and CSV download.
 async function exportCsv(saveData, tables = {}, mode = 'fileList') {
@@ -62,8 +73,7 @@ async function exportCsv(saveData, tables = {}, mode = 'fileList') {
       revokeObjectURL() {}
     }
   });
-  for (const script of inlineScripts) vm.runInContext(script, context, { timeout: 1000 });
-  vm.runInContext(app, context, { timeout: 1000 });
+  for (const script of await scriptsReady) vm.runInContext(script, context, { timeout: 1000 });
   if (mode === 'directoryPicker') {
     await elements.chooseFolderBtn.listeners.click();
   } else {

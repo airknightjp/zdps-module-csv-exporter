@@ -57,3 +57,6 @@ node --test tests/export.test.cjs
 ```
 
 環境変数 `ZDPS_DATA_DIR` にZDPSの `Data` フォルダを指定すると、保存ファイル内の全モジュールの値も検証します。実データはリポジトリに含めません。
+
+環境変数 `EXPORTER_SITE_URL` に公開ページのURLを指定すると、公開HTMLが参照するスクリプトで同じテストを実行します。
+`assets/app.js` の更新時は、`index.html` の読み込みURLの `v` も更新して、ブラウザに古いスクリプトが残ることを防いでください。
