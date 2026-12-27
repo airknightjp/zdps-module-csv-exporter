@@ -32,6 +32,9 @@ ZDPS フォルダ配下の以下ファイルを読み込みます。
 - `Data/ModTable.json`
 - `Data/ModulesSaveData.json`
 
+効果値は、現在の保存形式の `ModulesPackage.Items[UUID].ModPartLevel.Levels[効果ID]` から取得します。
+効果IDは `ModNewAttr.ModParts` の順に対応させ、新しい値がない場合は従来の `Mod.ModInfos[UUID].InitLinkNums` を使用します。
+
 ## 出力CSV
 
 出力列は以下です。
@@ -44,3 +47,13 @@ ZDPS フォルダ配下の以下ファイルを読み込みます。
 ## 注意
 
 このツールはブラウザ内で完結して動作します。選択した JSON ファイルは外部サーバーへ送信されません。
+
+## 開発時の検証
+
+Node.jsの標準テストランナーで、配布用スクリプトのフォルダ選択からCSV生成までを検証できます。
+
+```sh
+node --test tests/export.test.cjs
+```
+
+環境変数 `ZDPS_DATA_DIR` にZDPSの `Data` フォルダを指定すると、保存ファイル内の全モジュールの値も検証します。実データはリポジトリに含めません。
